@@ -1,0 +1,36 @@
+from fastapi import Depends, FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from .config import get_settings
+from .headers import add_security_headers
+from .oauth import OAuthError, oauth_error_response
+from .routers import auth, docs, keys, oauth, pages, projects, users
+from .seed import seed_accounts
+
+settings = get_settings()
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description="Authentication service with login pages, an admin dashboard and JWTs.",
+    docs_url=None,  # served by the docs router instead
+    dependencies=[Depends(seed_accounts, scope="lifespan")],
+)
+app.middleware("http")(add_security_headers)
+app.add_exception_handler(OAuthError, oauth_error_response)
+
+app.include_router(auth.router)
+app.include_router(oauth.router)
+app.include_router(keys.router)
+app.include_router(users.router)
+app.include_router(users.admin_router)
+app.include_router(projects.router)
+app.include_router(docs.router)
+app.include_router(pages.router)
+app.mount("/assets", StaticFiles(directory=settings.frontend_dir / "assets", check_dir=False))
+
+
+@app.get("/health", tags=["health"])
+def health() -> dict[str, str]:
+    return {"status": "ok"}
