@@ -1,0 +1,563 @@
+:root {
+  --bg: #f8f8f6;
+  --surface: #ffffff;
+  --subtle: #f2f2ef;
+  --text: #1c1c1a;
+  --muted: #66655f;
+  --border: #dddcd7;
+  --field-border: #b5b4ac;
+  /* The primary button */
+  --action: #1c1c1a;
+  --action-hover: #3b3a36;
+  --action-text: #ffffff;
+  /* Small highlights: logo, focus, active tab */
+  --accent: #e8590c;
+  --link: #b8460a;
+  --danger: #b42318;
+  --danger-bg: #fdf0ee;
+  --radius: 8px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131312;
+    --surface: #1a1a18;
+    --subtle: #232321;
+    --text: #ebeae6;
+    --muted: #9c9b94;
+    --border: #353531;
+    --field-border: #5c5b55;
+    --action: #ebeae6;
+    --action-hover: #ffffff;
+    --action-text: #1c1c1a;
+    --link: #f59e5b;
+    --danger: #f58a7f;
+    --danger-bg: #35201d;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+a {
+  color: var(--link);
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Buttons and form fields */
+
+button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--subtle);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--action);
+  color: var(--action-text);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--action-hover);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+input,
+select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+input[aria-invalid] {
+  border-color: var(--danger);
+}
+
+form,
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.field label.visually-hidden {
+  margin: 0;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.note.error {
+  color: var(--danger);
+}
+
+.alert {
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.logo svg {
+  width: 24px;
+  height: 24px;
+}
+
+.logo rect {
+  fill: var(--accent);
+}
+
+.logo path {
+  fill: #fff;
+}
+
+/* Login and register */
+
+.auth {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  width: min(100% - 32px, 440px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 32px 0;
+}
+
+.auth > .logo {
+  padding-left: 20px; /* in line with the panel's text */
+}
+
+.panel {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* Guide lines that extend the panel's edges across the whole page */
+.panel::before,
+.panel::after {
+  position: absolute;
+  z-index: -1;
+  border: 0 solid var(--border);
+  content: "";
+}
+
+.panel::before {
+  inset: -1px -100vw;
+  border-block-width: 1px;
+}
+
+.panel::after {
+  inset: -100vh -1px;
+  border-inline-width: 1px;
+}
+
+#app:has(.auth) {
+  overflow: clip;
+}
+
+/* A small square on each corner */
+.corners {
+  --mark: linear-gradient(var(--accent) 0 0) no-repeat;
+  position: absolute;
+  inset: -3px;
+  background:
+    var(--mark) 0 0 / 5px 5px,
+    var(--mark) 100% 0 / 5px 5px,
+    var(--mark) 0 100% / 5px 5px,
+    var(--mark) 100% 100% / 5px 5px;
+  pointer-events: none;
+}
+
+.panel > header,
+.panel > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 9px 20px;
+}
+
+.panel > header {
+  align-items: baseline;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel h1 {
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.panel .destination {
+  color: var(--muted);
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+
+.panel > .content {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  /* The height of the login form, so that nothing jumps while loading */
+  min-height: 160px;
+  padding: 20px;
+}
+
+.panel > footer {
+  border-top: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.auth form {
+  gap: 12px;
+}
+
+@media (min-width: 481px) {
+  .auth input,
+  .auth button {
+    height: 32px;
+    padding-block: 0;
+  }
+
+  /* Labels beside the inputs. The button lines up with the inputs. */
+  .auth .field {
+    display: grid;
+    grid-template-columns: 132px 1fr;
+    align-items: center;
+  }
+
+  .auth .field label {
+    margin: 0;
+  }
+
+  .auth .field .note {
+    grid-column: 2;
+  }
+
+  .auth form > button {
+    margin-left: 132px;
+  }
+}
+
+/* Dashboard */
+
+.topbar {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.bar,
+.tabs,
+.page {
+  width: min(100% - 32px, 960px);
+  margin: 0 auto;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.bar .logo {
+  margin-right: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 20px;
+}
+
+.tabs a {
+  padding: 8px 2px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--text);
+}
+
+.tabs a[aria-current] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.page {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0 48px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar input[type="search"] {
+  flex: 1 1 220px;
+}
+
+.toolbar > p {
+  flex: 1 1 auto;
+}
+
+.box {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.box > header {
+  padding: 10px 16px;
+  background: var(--subtle);
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td {
+  padding: 10px 8px;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td:first-child {
+  padding-left: 16px;
+}
+
+td:last-child {
+  padding-right: 16px;
+}
+
+td.main {
+  width: 100%;
+  max-width: 0;
+}
+
+td.main > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+td.buttons {
+  text-align: right;
+}
+
+td button {
+  margin-left: 6px;
+  padding: 3px 10px;
+  font-size: 0.87rem;
+}
+
+.label {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.label.accent {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.empty {
+  padding: 32px 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+dialog {
+  width: min(100% - 32px, 440px);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(23 21 19 / 45%);
+}
+
+dialog h2 {
+  margin-bottom: 16px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.secret {
+  display: block;
+  margin: 12px 0 20px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--subtle);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+@media (max-width: 640px) {
+  /* Each row becomes a small block: name on top, details and buttons below. */
+  tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  td,
+  td:first-child,
+  td:last-child {
+    padding: 0;
+    border: 0;
+  }
+
+  td:empty {
+    display: none;
+  }
+
+  td.main {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+
+  td.buttons {
+    margin-left: auto;
+  }
+
+  td .label:first-child {
+    margin-left: 0;
+  }
+}
