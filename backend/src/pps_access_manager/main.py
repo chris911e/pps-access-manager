@@ -1,5 +1,7 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import DataError
 
 from .config import get_settings
 from .headers import add_security_headers
@@ -8,6 +10,11 @@ from .routers import auth, docs, keys, oauth, pages, projects, users
 from .seed import seed_accounts
 
 settings = get_settings()
+
+
+def invalid_data_response(_: Request, exc: DataError) -> JSONResponse:
+    """For text that the database can't process: PostgreSQL refuses null characters."""
+    return JSONResponse({"detail": "Invalid input"}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 app = FastAPI(
@@ -19,6 +26,7 @@ app = FastAPI(
 )
 app.middleware("http")(add_security_headers)
 app.add_exception_handler(OAuthError, oauth_error_response)
+app.add_exception_handler(DataError, invalid_data_response)
 
 app.include_router(auth.router)
 app.include_router(oauth.router)

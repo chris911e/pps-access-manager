@@ -1,12 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from helpers import USER, admin_headers, login, new_key, register, register_with
 from pps_access_manager import registration_keys
-from pps_access_manager.models import Base, RegistrationKey
+from pps_access_manager.models import RegistrationKey
 
 BOB = {"username": "bob", "email": "bob@example.com"}
 REJECTED = {"detail": "Registration key is invalid, expired or already used"}
@@ -66,14 +66,11 @@ def test_admin_name_is_reserved(client, monkeypatch, username):
     assert (r.status_code, r.json()["detail"]) == (409, "Username already registered")
 
 
-def test_only_hash_is_stored():
-    engine = create_engine("sqlite://")
-    Base.metadata.create_all(engine)
+def test_only_hash_is_stored(engine):
     with Session(engine) as db:
         key, _ = registration_keys.create_key(db)
         stored = db.scalars(select(RegistrationKey.key_hash)).one()
     assert stored != key and len(stored) == 64
-    engine.dispose()
 
 
 def test_list_shows_only_active_keys(client, monkeypatch):

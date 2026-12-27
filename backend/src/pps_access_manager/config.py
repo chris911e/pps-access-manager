@@ -24,7 +24,9 @@ class Settings(BaseSettings):
     # Browsers send Secure cookies only over HTTPS. Turn this off only for local development.
     cookie_secure: bool = True
 
-    database_url: str = "sqlite:///./auth.db"
+    # SQLite for development. The Docker image has no default, so that forgetting to set it can't
+    # lead to data that disappears with the container.
+    database_url: str = Field(default="sqlite:///./auth.db", min_length=1)
     # The built frontend. The default fits a checkout of this repository.
     frontend_dir: Path = Path(__file__).parents[3] / "frontend" / "dist"
 

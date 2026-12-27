@@ -1,7 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, text
 
+from conftest import POSTGRES_URL
 from pps_access_manager.database import migrate
 from pps_access_manager.models import Base
 
@@ -11,13 +15,18 @@ def schema_differences(engine):
         return compare_metadata(MigrationContext.configure(connection), Base.metadata)
 
 
-def test_migrations_match_the_models(tmp_path):
+def test_migrations_match_the_models(empty_engine):
     """Fails if a model was changed without adding a migration."""
-    engine = create_engine(f"sqlite:///{tmp_path}/new.db")
-    migrate(engine)
-    assert schema_differences(engine) == []
-    migrate(engine)  # running again changes nothing
-    engine.dispose()
+    migrate(empty_engine)
+    assert schema_differences(empty_engine) == []
+    migrate(empty_engine)  # running again changes nothing
+
+
+@pytest.mark.skipif(not POSTGRES_URL, reason="SQLite is only used by one instance")
+def test_instances_can_start_at_the_same_time(empty_engine):
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(migrate, [empty_engine] * 4))
+    assert schema_differences(empty_engine) == []
 
 
 def test_database_from_before_migrations_is_upgraded(tmp_path):

@@ -159,3 +159,10 @@ def test_successful_login_resets_failure_count(client):
         for _ in range(9):
             login(client, "wrong")
         assert login(client).status_code == 200
+
+
+def test_null_characters_are_no_server_error(client):
+    # PostgreSQL can't store or compare them.
+    assert login(client, username="a\0b").status_code in (400, 422)
+    r = client.get("/users", params={"search": "\0"}, headers=admin_headers(client))
+    assert r.status_code < 500

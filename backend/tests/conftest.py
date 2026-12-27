@@ -14,7 +14,7 @@ os.environ |= {
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.pool import StaticPool
 
 from pps_access_manager.database import get_engine
@@ -22,15 +22,30 @@ from pps_access_manager.main import app
 from pps_access_manager.models import Base
 from pps_access_manager.throttle import login_throttle
 
+# Optional: run the tests against this PostgreSQL database instead of SQLite. It gets emptied!
+POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL")
+
 
 @pytest.fixture
-def engine():
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
-    Base.metadata.create_all(engine)
+def empty_engine():
+    """An empty database, without tables."""
+    if POSTGRES_URL:
+        engine = create_engine(POSTGRES_URL)
+        with engine.begin() as db:
+            db.execute(text("DROP SCHEMA public CASCADE"))
+            db.execute(text("CREATE SCHEMA public"))
+    else:
+        engine = create_engine(
+            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        )
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def engine(empty_engine):
+    Base.metadata.create_all(empty_engine)
+    return empty_engine
 
 
 @pytest.fixture

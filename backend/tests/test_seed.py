@@ -1,8 +1,7 @@
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
-from pps_access_manager.models import Base, Role, User
+from pps_access_manager.models import Role, User
 from pps_access_manager.seed import _ensure_account
 
 
@@ -11,9 +10,7 @@ def test_admin_can_log_in(client):
     assert r.status_code == 200
 
 
-def test_existing_admin_is_kept():
-    engine = create_engine("sqlite://", poolclass=StaticPool)
-    Base.metadata.create_all(engine)
+def test_existing_admin_is_kept(engine):
     _ensure_account(engine, "admin", "admin@example.com", "first", Role.ADMIN)
     with Session(engine) as db:
         before = db.scalar(select(User.hashed_password))
@@ -21,12 +18,9 @@ def test_existing_admin_is_kept():
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(User)) == 1
         assert db.scalar(select(User.hashed_password)) == before
-    engine.dispose()
 
 
-def test_existing_account_gets_admin_role():
-    engine = create_engine("sqlite://", poolclass=StaticPool)
-    Base.metadata.create_all(engine)
+def test_existing_account_gets_admin_role(engine):
     with Session(engine) as db:
         db.add(User(username="admin", email="admin@example.com", hashed_password="x"))
         db.commit()
@@ -34,7 +28,6 @@ def test_existing_account_gets_admin_role():
     _ensure_account(engine, "admin", "admin@example.com", "admin", Role.ADMIN)
     with Session(engine) as db:
         assert db.scalar(select(User.role)) == Role.ADMIN
-    engine.dispose()
 
 
 def test_test_user_is_a_normal_user(client):
@@ -45,11 +38,8 @@ def test_test_user_is_a_normal_user(client):
     assert client.post("/auth/key", headers=headers).status_code == 403
 
 
-def test_test_user_never_changes_an_existing_admin():
-    engine = create_engine("sqlite://", poolclass=StaticPool)
-    Base.metadata.create_all(engine)
+def test_test_user_never_changes_an_existing_admin(engine):
     _ensure_account(engine, "admin", "admin@example.com", "admin", Role.ADMIN)
     _ensure_account(engine, "admin", "user@example.com", "user", Role.USER)
     with Session(engine) as db:
         assert db.scalars(select(User.role)).all() == [Role.ADMIN]
-    engine.dispose()

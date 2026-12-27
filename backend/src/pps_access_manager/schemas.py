@@ -21,9 +21,10 @@ EMAIL_MAX_LENGTH = 64
 CODE_CHALLENGE_PATTERN = r"^[A-Za-z0-9_-]{43}$"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
-# SQLite returns datetimes without a timezone. All stored times are UTC, so say so in responses.
+# SQLite returns datetimes without a timezone, PostgreSQL in that of the connection. Stored times
+# are always UTC, and so are the ones in responses.
 UtcDatetime = Annotated[
-    datetime, AfterValidator(lambda v: v if v.tzinfo else v.replace(tzinfo=UTC))
+    datetime, AfterValidator(lambda v: v.astimezone(UTC) if v.tzinfo else v.replace(tzinfo=UTC))
 ]
 
 
