@@ -13,7 +13,7 @@ from .database import get_engine
 from .models import Role, User
 from .security import hash_password
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger(__name__)
 
 
 def seed_accounts(

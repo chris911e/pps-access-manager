@@ -10,6 +10,8 @@
 - **Failed logins:** after 10 in 15 minutes, an account is blocked for that IP address. This is
   counted in memory, per server process. Behind a proxy, set uvicorn's `FORWARDED_ALLOW_IPS` to the
   proxy's address, or all visitors share one IP address.
+- **Logs** name accounts and IP addresses, but never contain passwords, keys, tokens, codes or cookies.
+  An unknown email in a failed login is left out, because it could be a password typed in the wrong field.
 - **Pages** have a strict Content Security Policy and can't be embedded in other sites.
 
 ## What happens if something is stolen

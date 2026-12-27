@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 from urllib.parse import urlencode
 from uuid import UUID
@@ -12,6 +13,7 @@ from ..schemas import AuthorizeRequest, AuthorizeResponse, RedirectTarget, Token
 from ..security import issue_tokens
 
 router = APIRouter(prefix="/auth", tags=["oauth"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/authorize", status_code=status.HTTP_302_FOUND, response_class=RedirectResponse)
@@ -75,6 +77,12 @@ def token(form: Annotated[TokenRequest, Form()], db: DbSession, client_ip: Clien
             exc.status_code if too_many else status.HTTP_400_BAD_REQUEST,
             exc.headers if too_many else None,
         ) from exc
+    logger.info(
+        "Issued tokens to %s with grant type %s for project %s",
+        user.email,
+        form.grant_type,
+        client_id,
+    )
     return issue_tokens(user, client_id)
 
 

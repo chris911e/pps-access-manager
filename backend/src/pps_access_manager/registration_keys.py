@@ -1,5 +1,6 @@
 """Single-use keys that let people register."""
 
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -11,6 +12,7 @@ from .models import RegistrationKey
 from .security import hash_secret, new_secret
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 def _is_active() -> tuple:
@@ -29,6 +31,7 @@ def create_key(
     )
     db.add(entry)
     db.commit()
+    logger.info("Created registration key %d, valid for %d days", entry.id, days)
     return key, entry
 
 
@@ -61,6 +64,8 @@ def update_key(db: Session, key_id: int, changes: dict[str, Any]) -> Registratio
     if changes and not _update_active(db, RegistrationKey.id == key_id, **changes):
         return None
     db.commit()
+    if changes:
+        logger.info("Changed registration key %d: %s", key_id, ", ".join(changes))
     return db.scalar(select(RegistrationKey).where(RegistrationKey.id == key_id, *_is_active()))
 
 
@@ -71,6 +76,8 @@ def cancel_key(db: Session, key_id: int) -> bool:
     """
     cancelled = _update_active(db, RegistrationKey.id == key_id, expires_at=datetime.now(UTC))
     db.commit()
+    if cancelled:
+        logger.info("Cancelled registration key %d", key_id)
     return cancelled
 
 
@@ -79,6 +86,9 @@ def use_key(db: Session, key: str) -> bool:
 
     The caller commits it together with the new user; if registration fails, the key stays unused.
     """
-    return _update_active(
+    used = _update_active(
         db, RegistrationKey.key_hash == hash_secret(key), used_at=datetime.now(UTC)
     )
+    if not used:
+        logger.warning("Registration refused: key is invalid, expired or already used")
+    return used

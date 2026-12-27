@@ -36,6 +36,8 @@ cd frontend && npx vitest run tests/auth.test.tsx            # some frontend tes
 - Input rules are in `schemas.py`, settings in `config.py`, tables in `models.py`.
 - Use `DbSession`, `CurrentUser`, `CurrentAdmin` and `ClientIp` from `dependencies.py`.
 - `/auth/token` answers errors in OAuth format (`OAuthError`); everything else uses `HTTPException`.
+- Log events with `logging.getLogger(__name__)` after the commit; `logs.py` adds time, request, IP and
+  user. Never log secrets, or what was typed into a failed login. Log free text from users with `%r`.
 - Users log in with their email. Only the `password` grant calls that field `username`, as OAuth prescribes.
 - Migrations run at app startup. With `make dev` running, a new migration file is applied to
   `backend/auth.db` as soon as it is saved, so finish it first or stop the server.

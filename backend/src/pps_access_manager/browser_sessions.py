@@ -1,5 +1,6 @@
 """Logins on this service's own pages, held in a cookie."""
 
+import logging
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Response
@@ -11,6 +12,7 @@ from .models import BrowserSession, User
 from .security import hash_secret, new_secret
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 def start_session(db: Session, user: User, response: Response) -> None:
@@ -45,6 +47,8 @@ def get_session_user(db: Session, token: str) -> User | None:
 
 def end_session(db: Session, token: str | None, response: Response) -> None:
     if token:
+        if user := get_session_user(db, token):
+            logger.info("%s signed out", user.email)
         db.execute(delete(BrowserSession).where(BrowserSession.token_hash == hash_secret(token)))
         db.commit()
     response.delete_cookie(

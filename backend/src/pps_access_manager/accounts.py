@@ -1,6 +1,7 @@
 """User accounts: signing in, creating, listing, changing and deleting."""
 
 import base64
+import logging
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -16,6 +17,7 @@ from .security import dummy_password_hash, hash_password, unauthorized, verify_p
 from .throttle import login_throttle
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 def conflict(detail: str) -> HTTPException:
@@ -36,6 +38,7 @@ def authenticate(db: Session, email: str, password: str, client_ip: str) -> User
     """Return the active user with these credentials, or raise."""
     key = f"{client_ip}|{email.lower()}"
     if wait := login_throttle.retry_after(key):
+        logger.warning("Login blocked for %d seconds: too many failures", wait)
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Too many failed logins. Try again later.",
@@ -45,10 +48,16 @@ def authenticate(db: Session, email: str, password: str, client_ip: str) -> User
     valid = verify_password(password, user.hashed_password if user else dummy_password_hash())
     if user is None or not valid:
         login_throttle.record_failure(key)
+        if user:
+            logger.warning("Login failed for %s: wrong password", user.email)
+        else:
+            logger.warning("Login failed: no account with this email")
         raise unauthorized("Incorrect email or password")
     login_throttle.reset(key)
     if not user.is_active:
+        logger.warning("Login failed for %s: user is inactive", user.email)
         raise HTTPException(status.HTTP_403_FORBIDDEN, "User is inactive")
+    logger.info("Login succeeded for %s", user.email)
     return user
 
 
@@ -76,6 +85,7 @@ def create_user(db: Session, email: str, password: str, role: Role = Role.USER) 
     user = User(email=email, hashed_password=hash_password(password), role=role)
     db.add(user)
     _commit(db)
+    logger.info("Created user %s with role %s", email, role.value)
     return user
 
 
@@ -164,6 +174,11 @@ def update_user(db: Session, user: User, changes: dict[str, Any], actor: User) -
     if password is not None or changes.get("is_active") is False:
         _end_all_logins(db, user)
     _commit(db)
+    changed = [f"{name}={value}" for name, value in changes.items()]
+    if password is not None:
+        changed.append("new password")
+    if changed:
+        logger.info("Changed user %s: %s", email, ", ".join(changed))
     return user
 
 
@@ -176,3 +191,4 @@ def delete_user(db: Session, user: User, actor: User) -> None:
     db.flush()
     db.delete(user)
     db.commit()
+    logger.info("Deleted user %s", user.email)

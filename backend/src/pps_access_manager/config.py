@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +13,9 @@ class Settings(BaseSettings):
 
     app_name: str = "PPS Access Manager"
     app_version: str = "0.1.0"
+
+    # DEBUG also shows successful health checks.
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # No default on purpose: anyone who knows the secret can sign in as anyone.
     jwt_secret: str = Field(min_length=32)

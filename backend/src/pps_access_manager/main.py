@@ -5,11 +5,14 @@ from sqlalchemy.exc import DataError
 
 from .config import get_settings
 from .headers import add_security_headers
+from .logs import configure_logging, log_request
 from .oauth import OAuthError, oauth_error_response
 from .routers import auth, docs, keys, oauth, pages, projects, users
 from .seed import seed_accounts
 
 settings = get_settings()
+# Here too, because the Docker image starts uvicorn directly, with uvicorn's own log format.
+configure_logging()
 
 
 def invalid_data_response(_: Request, exc: DataError) -> JSONResponse:
@@ -25,6 +28,7 @@ app = FastAPI(
     dependencies=[Depends(seed_accounts, scope="lifespan")],
 )
 app.middleware("http")(add_security_headers)
+app.middleware("http")(log_request)  # added last, so it runs first and covers everything
 app.add_exception_handler(OAuthError, oauth_error_response)
 app.add_exception_handler(DataError, invalid_data_response)
 

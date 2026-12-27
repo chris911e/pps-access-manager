@@ -95,6 +95,7 @@ Settings come from environment variables or `backend/.env`.
 | `REFRESH_TOKEN_EXPIRE_DAYS`             | `7`                   | Refresh token lifetime                                         |
 | `SESSION_EXPIRE_HOURS`                  | `12`                  | How long a login on the pages here lasts                       |
 | `REGISTRATION_KEY_EXPIRE_DAYS`          | `7`                   | Default lifetime of registration keys                          |
+| `LOG_LEVEL`                             | `INFO`                | `DEBUG`, `INFO`, `WARNING` or `ERROR`                          |
 | `JWT_ALGORITHM`                         | `HS256`               | JWT signing algorithm                                          |
 | `FRONTEND_DIR`                          | `frontend/dist`       | Built frontend that the backend serves, without Docker         |
 | `APP_NAME`                              | `PPS Access Manager`  | Title of the API docs                                          |
@@ -104,6 +105,20 @@ Generate a secret with `python3 -c "import secrets; print(secrets.token_urlsafe(
 
 The account with `ADMIN_EMAIL` gets the admin role at every start. After changing the setting, the old
 admin account stays an admin until you change that in the dashboard.
+
+## Logs
+
+The backend writes one line per request and per event, such as logins, new accounts and changes by
+admins, to stderr:
+
+```
+2026-12-27T14:03:11.123+01:00 WARNING pps_access_manager.accounts [71762f00 203.0.113.5 -] Login failed for alice@example.com: wrong password
+2026-12-27T14:03:11.124+01:00 INFO    pps_access_manager.logs [71762f00 203.0.113.5 -] POST /auth/session 401 in 46 ms
+```
+
+In brackets are an ID that all lines of one request share, the IP address, and the logged-in user.
+Successful health checks appear only with `LOG_LEVEL=DEBUG`. Logs contain email and IP addresses, but
+never passwords, keys or tokens.
 
 ## Project layout
 
@@ -124,6 +139,7 @@ backend/src/pps_access_manager/
 ├── oauth.py              # signing users in to projects
 ├── throttle.py           # blocking after failed logins
 ├── headers.py            # security headers
+├── logs.py               # log format, one line per request
 ├── seed.py               # accounts created at startup
 └── routers/              # endpoints; thin, the logic is in the modules above
 frontend/src/

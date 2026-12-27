@@ -44,6 +44,7 @@ module with the actual logic.
 
 ```mermaid
 flowchart TD
+    logs[logs.py<br/>one log line per request]
     headers[headers.py<br/>security headers]
 
     subgraph routers [routers/ - endpoints]
@@ -71,7 +72,7 @@ flowchart TD
         models[models.py<br/>tables]
     end
 
-    headers --> routers
+    logs --> headers --> routers
     routers --> deps
     r_auth --> accounts & sessions & keys
     r_oauth --> oauth & accounts
@@ -135,6 +136,7 @@ Hiding something in the frontend is never a protection. The backend checks every
 | Colors and layout                 | `frontend/src/styles.css`, colors at the top                   |
 | Email or password rules           | `schemas.py`                                                   |
 | How long things last              | settings, see the [README](../README.md#configuration)         |
+| Log format                        | `logs.py`                                                      |
 | A table                           | `models.py`, then `make migration name="..."`                  |
 | Add an admin endpoint             | the matching file in `routers/`; it is protected automatically |
 | Add a dashboard tab               | `TABS` in `frontend/src/admin/AdminPage.tsx`                   |

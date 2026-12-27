@@ -6,6 +6,7 @@ needs the verifier, which never leaves the project that started the login, so a 
 useless. PKCE is required for everyone, which is why there are no client secrets.
 """
 
+import logging
 import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode, urlsplit
@@ -19,6 +20,8 @@ from sqlalchemy.orm import Session
 from .models import AuthCode, Project, User
 from .schemas import CODE_CHALLENGE_PATTERN
 from .security import hash_secret, new_secret, pkce_challenge
+
+logger = logging.getLogger(__name__)
 
 CODE_LIFETIME = timedelta(seconds=60)
 
@@ -40,6 +43,7 @@ class OAuthError(Exception):
 
 
 def oauth_error_response(_: Request, exc: OAuthError) -> JSONResponse:
+    logger.warning("OAuth request refused: %s (%s)", exc.error, exc.description)
     content = {"error": exc.error, "error_description": exc.description}
     return JSONResponse(content, exc.status_code, exc.headers)
 
@@ -55,8 +59,12 @@ def check_client(db: Session, client_id: str | None, redirect_uri: str | None) -
     """Return the project, if this is exactly its address."""
     project = find_project(db, client_id)
     if project is None:
+        logger.warning("Login request refused: unknown client ID %r", client_id)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This project is not known here")
     if redirect_uri != project.redirect_uri:
+        logger.warning(
+            "Login request refused: %r is not the address of project %r", redirect_uri, project.name
+        )
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This redirect address is not allowed")
     return project
 
@@ -106,6 +114,7 @@ def create_code(db: Session, user: User, project: Project, code_challenge: str) 
         )
     )
     db.commit()
+    logger.info("Sending %s back to project %r with a code", user.email, project.name)
     return code
 
 
