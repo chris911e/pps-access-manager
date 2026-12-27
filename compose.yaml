@@ -1,0 +1,34 @@
+# Runs everything like in production: http://localhost:8080
+services:
+  frontend:
+    build: frontend
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - backend
+
+  backend:
+    build: backend
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgresql://pps:pps@db/pps
+      # Trust the visitor's address as reported by the frontend container.
+      FORWARDED_ALLOW_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: pps
+      POSTGRES_PASSWORD: pps # only reachable from the other containers
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U pps
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:

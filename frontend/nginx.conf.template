@@ -1,0 +1,51 @@
+# Serves the pages, and passes API requests on to the backend. Both must share one address: the
+# session cookie works only then.
+
+server {
+    listen 8080;
+    server_tokens off;
+    absolute_redirect off;
+    root /usr/share/nginx/html;
+
+    # The same headers as in backend/src/pps_access_manager/headers.py. A backend test compares them.
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Cache-Control $cache_control always;
+
+    location = / {
+        return 302 /login;
+    }
+
+    # One HTML file for all pages: the script picks the page from the address.
+    location ~ ^/(login|register|admin)$ {
+        try_files /index.html =404;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        return 404;
+    }
+
+    location ~ ^/(auth|users|projects|docs|redoc|openapi\.json|health)(/|$) {
+        # The backend sets its own security headers. "off" stops the ones above from being added too.
+        add_header_inherit off;
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $http_host;
+        # Failed logins are counted per IP address.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # Redirects back to projects can be long, because they contain the project's state.
+        proxy_buffer_size 16k;
+        proxy_buffers 8 16k;
+    }
+}
+
+# Built assets have a hash in their name, so they never change.
+map "$status:$uri" $cache_control {
+    default "no-store";
+    "~^(200|206|304):/assets/" "public, max-age=31536000, immutable";
+}
