@@ -1,5 +1,6 @@
 """Projects that send their users here to log in."""
 
+import logging
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -8,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .models import AuthCode, Project
+
+logger = logging.getLogger(__name__)
 
 
 def list_projects(db: Session) -> list[Project]:
@@ -26,6 +29,7 @@ def save_project(db: Session, project: Project, changes: dict[str, Any]) -> Proj
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Another project already uses this address"
         ) from exc
+    logger.info("Saved project %r with address %r", project.name, project.redirect_uri)
     return project
 
 
@@ -33,3 +37,4 @@ def delete_project(db: Session, project: Project) -> None:
     db.execute(delete(AuthCode).where(AuthCode.project_id == project.id))
     db.delete(project)
     db.commit()
+    logger.info("Deleted project %r", project.name)

@@ -40,7 +40,7 @@ def list_users(
     role: Role | None = None,
     is_active: bool | None = None,
 ) -> UserPage:
-    """List users, newest first. `search` looks for text in the username and email."""
+    """List users, newest first. `search` looks for text in the email."""
     users, next_cursor, total = accounts.list_users(
         db, limit=limit, cursor=cursor, search=search, role=role, is_active=is_active
     )
@@ -51,7 +51,7 @@ def list_users(
 @admin_router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def create_user(data: UserCreate, db: DbSession) -> User:
     """Create a user without a registration key."""
-    return accounts.create_user(db, data.username, data.email, data.password, data.role)
+    return accounts.create_user(db, data.email, data.password, data.role)
 
 
 @admin_router.get("/{user_id}", response_model=UserRead)

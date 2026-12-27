@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +13,9 @@ class Settings(BaseSettings):
 
     app_name: str = "PPS Access Manager"
     app_version: str = "0.1.0"
+
+    # DEBUG also shows successful health checks.
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # No default on purpose: anyone who knows the secret can sign in as anyone.
     jwt_secret: str = Field(min_length=32)
@@ -31,13 +35,11 @@ class Settings(BaseSettings):
     frontend_dir: Path = Path(__file__).parents[3] / "frontend" / "dist"
 
     # Admin account created at startup; skipped unless both email and password are set.
-    # The account with this username always gets the admin role.
-    admin_username: str = "admin"
+    # The account with this email always gets the admin role.
     admin_email: str | None = None
     admin_password: str | None = None
 
     # Optional test account with the normal user role, created the same way. Not for production.
-    test_user_username: str = "user"
     test_user_email: str | None = None
     test_user_password: str | None = None
 

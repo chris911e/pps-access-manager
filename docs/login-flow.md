@@ -18,7 +18,7 @@ sequenceDiagram
     A->>S: client_id, redirect_uri, state,<br/>fingerprint of the secret
     Note over S: Does this address belong<br/>to this project?
     S-->>A: Login page
-    A->>S: Username and password
+    A->>S: Email and password
     S-->>A: Session cookie, and redirect to the project
     A->>P: /callback with code and state
     Note over P: Is it the state from step 1?
@@ -26,7 +26,7 @@ sequenceDiagram
     Note over S: Code unused and under 60 seconds old?<br/>Does the secret match the fingerprint?
     S-->>P: Access token and refresh token
     P->>S: GET /users/me with the access token
-    S-->>P: ID, username, email, role
+    S-->>P: ID, email, role
     P-->>A: Logged in, with the project's own session
 ```
 
@@ -78,8 +78,8 @@ sequenceDiagram
     Admin->>S: New key in the dashboard
     S-->>Admin: Key, shown only this once
     Admin->>Bob: Sends the key privately
-    Bob->>S: Key, username, email, password
-    alt Key is valid and the name is free
+    Bob->>S: Key, email, password
+    alt Key is valid and the email is free
         Note over S: Creates the account and uses up<br/>the key in one step
         S-->>Bob: Account created, signed in
     else Something is wrong

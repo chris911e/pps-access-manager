@@ -71,13 +71,12 @@ cookie. Details and a way to try everything are in `/docs`.
 
 ### Rules
 
-- **Username:** 3–16 characters (letters, digits, `_`, `.`, `-`). **Email:** up to 64 characters.
-  Both are unique, ignoring case.
+- **Email:** up to 64 characters, unique. Users log in with it; upper and lower case don't matter.
 - **Password:** 8–256 characters with at least 1 uppercase letter and 1 special character.
 - **Registration keys** work once and expire after 7 days by default. A key is shown only when created.
 - **Roles** are `admin` and `user`. New registrations are always `user`.
 - Admins can't delete, demote or deactivate themselves, so there is always one left. The predefined
-  admin (`ADMIN_USERNAME`) can't be renamed, demoted or deleted.
+  admin (`ADMIN_EMAIL`) can't be demoted or deleted, and its email can't be changed.
 - Accounts created at startup (`ADMIN_*`, `TEST_USER_*`) are exempt from the password rules. If
   deleted, they come back at the next start while their settings are present.
 
@@ -88,22 +87,38 @@ Settings come from environment variables or `backend/.env`.
 | Variable                                | Default               | Description                                                    |
 | --------------------------------------- | --------------------- | -------------------------------------------------------------- |
 | `JWT_SECRET`                            | **required**          | Signing key, at least 32 characters                            |
-| `ADMIN_USERNAME`                        | `admin`               | Username of the predefined admin                               |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`         | unset                 | Set both to create the admin at startup                        |
-| `TEST_USER_USERNAME`                    | `user`                | Username of an optional test account                           |
-| `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | unset                 | Set both to create it. Leave unset in production               |
+| `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | unset                 | Optional test account, same way. Leave unset in production     |
 | `COOKIE_SECURE`                         | `true`                | Set to `false` only for local development over http            |
 | `DATABASE_URL`                          | `sqlite:///./auth.db` | Database, see [below](#database). Required in the Docker image |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`           | `15`                  | Access token lifetime                                          |
 | `REFRESH_TOKEN_EXPIRE_DAYS`             | `7`                   | Refresh token lifetime                                         |
 | `SESSION_EXPIRE_HOURS`                  | `12`                  | How long a login on the pages here lasts                       |
 | `REGISTRATION_KEY_EXPIRE_DAYS`          | `7`                   | Default lifetime of registration keys                          |
+| `LOG_LEVEL`                             | `INFO`                | `DEBUG`, `INFO`, `WARNING` or `ERROR`                          |
 | `JWT_ALGORITHM`                         | `HS256`               | JWT signing algorithm                                          |
 | `FRONTEND_DIR`                          | `frontend/dist`       | Built frontend that the backend serves, without Docker         |
 | `APP_NAME`                              | `PPS Access Manager`  | Title of the API docs                                          |
 | `APP_VERSION`                           | `0.1.0`               | Shown in the API docs (set by CI in the image)                 |
 
 Generate a secret with `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+The account with `ADMIN_EMAIL` gets the admin role at every start. After changing the setting, the old
+admin account stays an admin until you change that in the dashboard.
+
+## Logs
+
+The backend writes one line per request and per event, such as logins, new accounts and changes by
+admins, to stderr:
+
+```
+2026-12-27T14:03:11.123+01:00 WARNING pps_access_manager.accounts [71762f00 203.0.113.5 -] Login failed for alice@example.com: wrong password
+2026-12-27T14:03:11.124+01:00 INFO    pps_access_manager.logs [71762f00 203.0.113.5 -] POST /auth/session 401 in 46 ms
+```
+
+In brackets are an ID that all lines of one request share, the IP address, and the logged-in user.
+Successful health checks appear only with `LOG_LEVEL=DEBUG`. Logs contain email and IP addresses, but
+never passwords, keys or tokens.
 
 ## Project layout
 
@@ -124,6 +139,7 @@ backend/src/pps_access_manager/
 ├── oauth.py              # signing users in to projects
 ├── throttle.py           # blocking after failed logins
 ├── headers.py            # security headers
+├── logs.py               # log format, one line per request
 ├── seed.py               # accounts created at startup
 └── routers/              # endpoints; thin, the logic is in the modules above
 frontend/src/
@@ -160,7 +176,7 @@ docker compose up --build
 
 Only the frontend needs to be reachable from outside. Set `FORWARDED_ALLOW_IPS` on the backend to the
 network the frontend is in, as `compose.yaml` does. Otherwise all visitors look like one, and failed
-logins by one person can block a username for everyone.
+logins by one person can block an account for everyone.
 
 ### Database
 

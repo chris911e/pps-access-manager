@@ -19,13 +19,13 @@ def register(data: RegisterRequest, db: DbSession) -> User:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Registration key is invalid, expired or already used"
         )
-    return accounts.create_user(db, data.username, data.email, data.password)
+    return accounts.create_user(db, data.email, data.password)
 
 
 @router.post("/session", response_model=UserRead, dependencies=[Depends(require_own_pages)])
 def create_session(data: LoginForm, db: DbSession, client_ip: ClientIp, response: Response) -> User:
     """Log in on this service's own pages. Sets a session cookie."""
-    user = accounts.authenticate(db, data.username, data.password, client_ip)
+    user = accounts.authenticate(db, data.email, data.password, client_ip)
     start_session(db, user, response)
     return user
 

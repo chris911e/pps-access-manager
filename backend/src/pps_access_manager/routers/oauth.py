@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 from urllib.parse import urlencode
 from uuid import UUID
@@ -12,6 +13,7 @@ from ..schemas import AuthorizeRequest, AuthorizeResponse, RedirectTarget, Token
 from ..security import issue_tokens
 
 router = APIRouter(prefix="/auth", tags=["oauth"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/authorize", status_code=status.HTTP_302_FOUND, response_class=RedirectResponse)
@@ -63,7 +65,7 @@ def token(form: Annotated[TokenRequest, Form()], db: DbSession, client_ip: Clien
 
     - `authorization_code`: `code`, `redirect_uri`, `client_id` and `code_verifier`
     - `refresh_token`: `refresh_token`, and `client_id` if it came from a code
-    - `password` (default): `username` and `password`
+    - `password` (default): `username`, which is the email, and `password`
     """
     try:
         user, client_id = _authenticate_grant(form, db, client_ip)
@@ -75,6 +77,12 @@ def token(form: Annotated[TokenRequest, Form()], db: DbSession, client_ip: Clien
             exc.status_code if too_many else status.HTTP_400_BAD_REQUEST,
             exc.headers if too_many else None,
         ) from exc
+    logger.info(
+        "Issued tokens to %s with grant type %s for project %s",
+        user.email,
+        form.grant_type,
+        client_id,
+    )
     return issue_tokens(user, client_id)
 
 
@@ -98,8 +106,8 @@ def _authenticate_grant(
                     raise oauth.OAuthError("invalid_grant", "Token was issued to another project")
             return user, client_id
         case "password":
-            username, password = _require(form, "username", "password")
-            return accounts.authenticate(db, username, password, client_ip), None
+            email, password = _require(form, "username", "password")
+            return accounts.authenticate(db, email, password, client_ip), None
         case _:
             raise oauth.OAuthError("unsupported_grant_type", "This grant_type is not supported")
 

@@ -78,7 +78,7 @@ def test_full_flow(client, client_id):
     query = dict(parse_qsl(login_page.query))
     assert (query["client_id"], query["state"]) == (client_id, "a b&c")
 
-    browser_login(client, "alice", "S3cret-pass")
+    browser_login(client, "alice@example.com", "S3cret-pass")
     url = approve(client, client_id, state=query["state"]).json()["redirect_to"]
     assert url.startswith(CALLBACK + "?")
     returned = dict(parse_qsl(urlsplit(url).query))
@@ -89,7 +89,7 @@ def test_full_flow(client, client_id):
     assert (r.json()["token_type"], r.json()["expires_in"]) == ("bearer", 900)
     assert r.headers["Cache-Control"] == "no-store"
     client.cookies.clear()
-    assert client.get("/users/me", headers=bearer(r)).json()["username"] == "alice"
+    assert client.get("/users/me", headers=bearer(r)).json()["email"] == "alice@example.com"
 
 
 def test_prompt_create_opens_registration(client, client_id):

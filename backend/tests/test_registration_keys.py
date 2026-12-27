@@ -8,7 +8,7 @@ from helpers import USER, admin_headers, login, new_key, register, register_with
 from pps_access_manager import registration_keys
 from pps_access_manager.models import RegistrationKey
 
-BOB = {"username": "bob", "email": "bob@example.com"}
+BOB = {"email": "bob@example.com"}
 REJECTED = {"detail": "Registration key is invalid, expired or already used"}
 
 
@@ -57,13 +57,13 @@ def test_failed_registration_does_not_use_up_key(client):
     assert register_with(client, key, **BOB).status_code == 201
 
 
-@pytest.mark.parametrize("username", ["admin", "Admin"])
-def test_admin_name_is_reserved(client, monkeypatch, username):
+@pytest.mark.parametrize("email", ["admin@example.com", "Admin@example.com"])
+def test_admin_email_is_reserved(client, monkeypatch, email):
     key = new_key(client)
-    # Pretend the admin account does not exist: the name must still be refused.
+    # Pretend the admin account does not exist: the email must still be refused.
     monkeypatch.setattr(Session, "scalar", lambda *args, **kwargs: None)
-    r = register_with(client, key, username=username)
-    assert (r.status_code, r.json()["detail"]) == (409, "Username already registered")
+    r = register_with(client, key, email=email)
+    assert (r.status_code, r.json()["detail"]) == (409, "Email already registered")
 
 
 def test_only_hash_is_stored(engine):

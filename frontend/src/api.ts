@@ -4,7 +4,6 @@ export type Role = "admin" | "user";
 
 export interface User {
   id: string;
-  username: string;
   email: string;
   role: Role;
   is_active: boolean;
@@ -25,7 +24,6 @@ export interface UserFilters {
 }
 
 export interface NewUser {
-  username: string;
   email: string;
   password: string;
   role: Role;
@@ -117,8 +115,8 @@ export const api = {
       if (error.status === 401) return null;
       throw error;
     }),
-  login: (username: string, password: string) =>
-    request<User>("POST", "/auth/session", { username, password }),
+  login: (email: string, password: string) =>
+    request<User>("POST", "/auth/session", { email, password }),
   logout: () => request<void>("DELETE", "/auth/session"),
   register: (data: Omit<NewUser, "role"> & { registration_key: string }) =>
     request<User>("POST", "/auth/register", data),

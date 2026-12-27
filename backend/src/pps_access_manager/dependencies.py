@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .browser_sessions import get_session_user
 from .config import get_settings
 from .database import get_db
+from .logs import set_user
 from .models import Role, User
 from .security import TokenType, decode_token, unauthorized
 
@@ -66,11 +67,13 @@ def get_current_user(
     """The user of the bearer token or, on this service's own pages, of the session cookie."""
     if token is not None:
         user, _ = get_token_user(db, token, "access")
+        set_user(user.email)
         return user
     cookie = request.cookies.get(settings.session_cookie_name)
     if cookie and from_own_pages:
         user = get_session_user(db, cookie)
         if user is not None and user.is_active:
+            set_user(user.email)
             return user
     raise unauthorized("Not logged in")
 

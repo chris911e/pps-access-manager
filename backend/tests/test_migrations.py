@@ -60,7 +60,7 @@ def test_database_from_before_migrations_is_upgraded(tmp_path):
     migrate(engine)
     assert schema_differences(engine) == []
     with engine.connect() as db:
-        assert db.execute(text("SELECT username, role, token_version FROM users")).all() == [
-            ("old", "admin", 0)
+        assert db.execute(text("SELECT email, role, token_version FROM users")).all() == [
+            ("o@x.com", "admin", 0)
         ]
     engine.dispose()

@@ -12,7 +12,7 @@ Then configure the library in the project's **backend**:
 | Client secret     | none (client authentication method `none`)                              |
 | Authorization URL | `https://auth.example.com/auth/authorize`                               |
 | Token URL         | `https://auth.example.com/auth/token`                                   |
-| User info URL     | `https://auth.example.com/users/me` (`id`, `username`, `email`, `role`) |
+| User info URL     | `https://auth.example.com/users/me` (`id`, `email`, `role`)             |
 | PKCE              | required, method `S256`                                                 |
 
 This is plain OAuth, not OpenID Connect: there is no ID token and no discovery document, so choose
@@ -58,7 +58,7 @@ async def login(request: Request):
 async def callback(request: Request):
     token = await oauth.pps.authorize_access_token(request)
     user = (await oauth.pps.get(f"{AUTH}/users/me", token=token)).json()
-    request.session["user"] = {"id": user["id"], "username": user["username"]}
+    request.session["user"] = {"id": user["id"], "email": user["email"]}
     return RedirectResponse("/")
 ```
 
@@ -66,7 +66,7 @@ async def callback(request: Request):
 
 - Add `prompt=create` to the authorization URL to open the registration page instead of the login page.
 - Keep the refresh token on the server, or throw it away if you only need to know who the user is.
-- Refer to users by `id` in your own database. Username and email can change.
+- Refer to users by `id` in your own database. Their email can change.
 - Blocking a user here does not end a session your project has already started. Keep your sessions
   short, or ask `/users/me` again from time to time.
 - Deleting a project stops new logins and token renewals for it.

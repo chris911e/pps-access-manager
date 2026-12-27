@@ -11,7 +11,7 @@ from pps_access_manager.models import BrowserSession
 
 def test_login_and_logout(client, engine):
     r = browser_login(client)
-    assert (r.status_code, r.json()["username"]) == (200, "admin")
+    assert (r.status_code, r.json()["email"]) == (200, "admin@example.com")
     cookie = client.cookies["session"]
     assert client.get("/users/me", headers=OWN_PAGES).status_code == 200
     with Session(engine) as db:
@@ -36,7 +36,7 @@ def test_cookie_only_works_from_own_pages(client):
     assert client.post("/auth/key").status_code == 401
     assert client.delete("/auth/session").status_code == 403
     # Without the header, another site could log a visitor in to an account it controls.
-    data = {"username": "admin", "password": "admin"}
+    data = {"email": "admin@example.com", "password": "admin"}
     assert client.post("/auth/session", json=data).status_code == 403
 
 

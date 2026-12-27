@@ -16,7 +16,7 @@ const redirectRoutes = {
 };
 
 async function signIn() {
-  await userEvent.type(await screen.findByLabelText("Username"), "alice");
+  await userEvent.type(await screen.findByLabelText("Email"), " alice@example.com ");
   await userEvent.type(screen.getByLabelText("Password"), "S3cret-pass");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
@@ -34,7 +34,7 @@ test("signing in sends the user back to the project they came from", async () =>
 
   await waitFor(() => expect(goTo).toHaveBeenCalledWith(`${CALLBACK}?code=abc&state=xyz`));
   expect(requests.find((r) => r.route === "POST /auth/session")?.body).toEqual({
-    username: "alice",
+    email: "alice@example.com",
     password: "S3cret-pass",
   });
   expect(requests.at(-1)?.body).toEqual({
@@ -63,11 +63,11 @@ test("a refused redirect address shows an error instead of the form", async () =
 test("wrong credentials show the backend's message", async () => {
   fakeBackend({
     "GET /users/me": NOT_LOGGED_IN,
-    "POST /auth/session": { status: 401, body: { detail: "Incorrect username or password" } },
+    "POST /auth/session": { status: 401, body: { detail: "Incorrect email or password" } },
   });
   render(<AuthPage mode="login" />);
   await signIn();
-  expect((await screen.findByRole("alert")).textContent).toBe("Incorrect username or password");
+  expect((await screen.findByRole("alert")).textContent).toBe("Incorrect email or password");
   expect(goTo).not.toHaveBeenCalled();
 });
 
@@ -81,7 +81,7 @@ test("without a redirect, admins go to the dashboard and users stay", async () =
   fakeBackend({ "GET /users/me": NOT_LOGGED_IN, "POST /auth/session": { body: makeUser() } });
   render(<AuthPage mode="login" />);
   await signIn();
-  expect(await screen.findByText("Hi, alice")).toBeTruthy();
+  expect(await screen.findByText("You're signed in as alice@example.com.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Open dashboard" })).toBeNull();
 });
 
@@ -102,7 +102,6 @@ test("a signed-in user continues with one click or switches accounts", async () 
 
 async function fillRegistration() {
   await userEvent.type(await screen.findByLabelText("Registration key"), " the-key ");
-  await userEvent.type(screen.getByLabelText("Username"), "alice");
   await userEvent.type(screen.getByLabelText("Email"), "alice@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "S3cret-pass");
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));

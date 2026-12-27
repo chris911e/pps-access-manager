@@ -27,8 +27,7 @@ export function fakeBackend(routes: Record<string, Handler | Answer>) {
 export const NOT_LOGGED_IN = { status: 401, body: { detail: "Not logged in" } };
 
 export const makeUser = (changes: Partial<User> = {}): User => ({
-  id: changes.username ?? "alice",
-  username: "alice",
+  id: "alice",
   email: "alice@example.com",
   role: "user",
   is_active: true,
@@ -36,4 +35,4 @@ export const makeUser = (changes: Partial<User> = {}): User => ({
   ...changes,
 });
 
-export const ADMIN = makeUser({ username: "admin", email: "admin@example.com", role: "admin" });
+export const ADMIN = makeUser({ id: "admin", email: "admin@example.com", role: "admin" });

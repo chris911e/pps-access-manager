@@ -41,7 +41,7 @@ export default function AdminPage() {
       <header class="topbar">
         <div class="bar">
           <Logo />
-          <span class="muted">{admin.username}</span>
+          <span class="muted">{admin.email}</span>
           <button onClick={() => api.logout().then(() => goTo("/login"), setError)}>
             Sign out
           </button>

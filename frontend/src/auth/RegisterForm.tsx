@@ -9,14 +9,13 @@ import { useSubmit } from "../useSubmit";
 export const PASSWORD_HINT = "8+ characters, 1 uppercase, 1 symbol";
 
 export function RegisterForm({ onLogin }: { onLogin: (user: User) => Promise<void> }) {
-  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [registrationKey, setRegistrationKey] = useState("");
   const { busy, error, onSubmit } = useSubmit(async () => {
-    await api.register({ username, email, password, registration_key: registrationKey.trim() });
+    await api.register({ email, password, registration_key: registrationKey.trim() });
     try {
-      await onLogin(await api.login(username, password));
+      await onLogin(await api.login(email, password));
     } catch {
       // The account exists and the key is used up, so submitting this form again can't work.
       goTo(`/login${window.location.search}`);
@@ -36,17 +35,6 @@ export function RegisterForm({ onLogin }: { onLogin: (user: User) => Promise<voi
         class="mono"
         required
         autofocus
-      />
-      <Field
-        label="Username"
-        value={username}
-        onValue={setUsername}
-        error={error?.fields.username}
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck={false}
-        maxLength={16}
-        required
       />
       <Field
         label="Email"

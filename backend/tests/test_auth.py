@@ -16,25 +16,16 @@ def test_register(client):
     r = register(client)
     assert r.status_code == 201
     body = r.json()
-    assert body["username"] == "alice"
+    assert body["email"] == "alice@example.com"
     assert UUID(body["id"]).version == 4
     assert "password" not in body and "hashed_password" not in body
 
 
-@pytest.mark.parametrize(
-    ("changes", "detail"),
-    [
-        ({"email": "other@example.com"}, "Username already registered"),
-        ({"email": "other@example.com", "username": "ALICE"}, "Username already registered"),
-        ({"username": "bob"}, "Email already registered"),
-        ({"username": "bob", "email": "ALICE@example.com"}, "Email already registered"),
-    ],
-)
-def test_register_duplicate(client, changes, detail):
+@pytest.mark.parametrize("email", ["alice@example.com", "ALICE@example.com"])
+def test_register_duplicate(client, email):
     register(client)
-    r = register(client, **changes)
-    assert r.status_code == 409
-    assert r.json()["detail"] == detail
+    r = register(client, email=email)
+    assert (r.status_code, r.json()["detail"]) == (409, "Email already registered")
 
 
 def test_register_race_returns_conflict(client, monkeypatch):
@@ -46,21 +37,15 @@ def test_register_race_returns_conflict(client, monkeypatch):
 
 
 def test_register_accepts_maximum_lengths(client):
-    user = {
-        "username": "a" * 16,
-        "email": "a" * 52 + "@example.com",
-        "password": "S-" + "a" * 254,
-    }
+    user = {"email": "a" * 52 + "@example.com", "password": "S-" + "a" * 254}
     assert register(client, **user).status_code == 201
-    form = {"username": user["username"], "password": user["password"]}
+    form = {"username": user["email"], "password": user["password"]}
     assert client.post("/auth/token", data=form).status_code == 200
 
 
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
-        ("username", "al", "at least 3 characters"),
-        ("username", "a" * 17, "at most 16 characters"),
         ("email", "not-an-email", "valid email"),
         ("email", "a" * 53 + "@example.com", "at most 64 characters"),
         ("password", "S3cret-", "at least 8 characters"),
@@ -88,13 +73,19 @@ def test_login_and_me(client):
     assert me.json()["email"] == USER["email"]
 
 
+def test_login_ignores_case(client):
+    register(client, email="Älice@example.com")
+    assert login(client, email="Älice@EXAMPLE.com").status_code == 200
+    assert login(client, email="ÄLICE@example.com").status_code == 200
+
+
 def test_login_wrong_password(client):
     register(client)
     r = login(client, "wrong-password")
     assert r.status_code == 400
     assert r.json() == {
         "error": "invalid_grant",
-        "error_description": "Incorrect username or password",
+        "error_description": "Incorrect email or password",
     }
 
 
@@ -150,7 +141,7 @@ def test_too_many_failed_logins_are_blocked(client):
     assert blocked.status_code == 429
     assert int(blocked.headers["Retry-After"]) > 0
     # Other accounts are not affected.
-    assert login(client, "admin", username="admin").status_code == 200
+    assert login(client, "admin", email="admin@example.com").status_code == 200
 
 
 def test_successful_login_resets_failure_count(client):
@@ -163,6 +154,6 @@ def test_successful_login_resets_failure_count(client):
 
 def test_null_characters_are_no_server_error(client):
     # PostgreSQL can't store or compare them.
-    assert login(client, username="a\0b").status_code in (400, 422)
+    assert login(client, email="a\0b").status_code in (400, 422)
     r = client.get("/users", params={"search": "\0"}, headers=admin_headers(client))
     assert r.status_code < 500
