@@ -1,8 +1,8 @@
 # pps-access-manager
 
 Login service for all of the owner's projects: FastAPI backend, plus a small Preact frontend with login
-pages and an admin dashboard. The backend serves the built frontend, so it is one container and one
-origin. Projects connect with OAuth 2.0 (authorization code + PKCE, no client secrets, not OIDC).
+pages and an admin dashboard. They ship as two Docker images on one origin: nginx in the frontend image
+serves the pages and proxies the API. Projects connect with OAuth 2.0 (authorization code + PKCE, no client secrets, not OIDC).
 
 Read only what the task needs:
 
@@ -38,6 +38,8 @@ cd frontend && npx vitest run tests/auth.test.tsx            # some frontend tes
 - `/auth/token` answers errors in OAuth format (`OAuthError`); everything else uses `HTTPException`.
 - Migrations run at app startup. With `make dev` running, a new migration file is applied to
   `backend/auth.db` as soon as it is saved, so finish it first or stop the server.
+- SQLite in development, PostgreSQL in production. Code and migrations must work with both; CI tests both.
+  Locally: `TEST_POSTGRES_URL=postgresql://... uv run pytest` (empties that database).
 - Tests use an in-memory database per test. Helpers such as `register`, `admin_headers` and
   `browser_login` are in `tests/helpers.py`.
 
@@ -45,7 +47,8 @@ cd frontend && npx vitest run tests/auth.test.tsx            # some frontend tes
 
 - Preact, TypeScript and Vite only. Keep it light: no router, state library or CSS framework.
 - All requests go through `api.ts`, all styles are in `styles.css`.
-- A new API path prefix must be added to the proxy in `vite.config.ts`, or it fails under `make dev`.
+- A new API path prefix must be added to the proxies in `vite.config.ts` (`make dev`) and
+  `frontend/nginx.conf.template` (Docker). Security headers are repeated there too; a backend test compares them.
 - Tests replace the backend with `fakeBackend` from `tests/backend.ts`.
 
 ## Don't break these
@@ -67,5 +70,5 @@ cd frontend && npx vitest run tests/auth.test.tsx            # some frontend tes
 - `backend/auth.db` is the owner's development data. Back it up before changing it directly.
 - Commit messages: `feat(backend): ...`, `fix:`, `test:`, `build:`, `ci:`, `docs:`, `chore:`.
 - Update `README.md` and `docs/` together with the code they describe.
-- `.github/workflows/test.yaml` runs lint and tests. `.github/build-and-push.yaml` does not run, because
-  it is outside `workflows/`.
+- `.github/workflows/test.yaml` runs lint and tests. `build-and-push.yaml` publishes both images (`-be`, `-fe`) to ghcr.io on
+  every push to `main`.

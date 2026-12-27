@@ -44,5 +44,5 @@ themselves continue until the project ends them.
 - [ ] `COOKIE_SECURE` not set, or `true`
 - [ ] No `TEST_USER_EMAIL` and `TEST_USER_PASSWORD`
 - [ ] `FORWARDED_ALLOW_IPS` set to the proxy's address
-- [ ] The database is on a volume, and backed up
+- [ ] PostgreSQL has its own strong password, is not reachable from outside, and is backed up
 - [ ] Only real addresses under **Projects**, no localhost

@@ -12,27 +12,30 @@ flowchart LR
         b[Project B<br/>backend]
     end
 
-    subgraph container [pps-access, one container]
-        pages[Pages<br/>login, register, admin]
-        api[API<br/>FastAPI]
-        db[(Database<br/>SQLite by default)]
+    subgraph service [pps-access, one address]
+        pages[Frontend container<br/>nginx: pages and proxy]
+        api[Backend container<br/>FastAPI]
+        db[(PostgreSQL)]
     end
 
     user --> a
     user --> b
     user -- log in --> pages
     admin -- manage --> pages
-    pages -- session cookie --> api
-    a -- OAuth, tokens --> api
-    b -- OAuth, tokens --> api
+    a -- OAuth, tokens --> pages
+    b -- OAuth, tokens --> pages
+    pages -- API requests --> api
     api --> db
 ```
 
-The frontend is compiled to static files, and the backend serves them. Pages and API therefore share
-one address, which keeps the session cookie simple and safe, and leaves only one thing to deploy.
+Pages and API share one address, which keeps the session cookie simple and safe. In the frontend image,
+nginx serves the pages and passes API requests on to the backend. Its configuration is
+`frontend/nginx.conf.template`.
+
+Without Docker (`make run`), the backend serves the built pages itself.
 
 In development (`make dev`), Vite serves the pages on port 5173 and passes API requests on to the
-backend on port 8000.
+backend on port 8000, which uses a SQLite file instead of PostgreSQL.
 
 ## Backend
 

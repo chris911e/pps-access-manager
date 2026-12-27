@@ -8,7 +8,7 @@ Projects send their users here to log in or register, and get them back signed i
 | `backend/`  | FastAPI, SQLAlchemy, Alembic, [uv](https://docs.astral.sh/uv/) | API, database, and serving the built pages |
 | `frontend/` | TypeScript, Preact, Vite                                       | `/login`, `/register` and `/admin`         |
 
-Both ship as one container on one origin, so there is nothing to connect or configure between them.
+Both are served from one address, which the login cookie needs. They are published as two Docker images.
 
 ## Quick start
 
@@ -85,23 +85,23 @@ cookie. Details and a way to try everything are in `/docs`.
 
 Settings come from environment variables or `backend/.env`.
 
-| Variable                                | Default               | Description                                         |
-| --------------------------------------- | --------------------- | --------------------------------------------------- |
-| `JWT_SECRET`                            | **required**          | Signing key, at least 32 characters                 |
-| `ADMIN_USERNAME`                        | `admin`               | Username of the predefined admin                    |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`         | unset                 | Set both to create the admin at startup             |
-| `TEST_USER_USERNAME`                    | `user`                | Username of an optional test account                |
-| `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | unset                 | Set both to create it. Leave unset in production    |
-| `COOKIE_SECURE`                         | `true`                | Set to `false` only for local development over http |
-| `DATABASE_URL`                          | `sqlite:///./auth.db` | SQLAlchemy database URL                             |
-| `ACCESS_TOKEN_EXPIRE_MINUTES`           | `15`                  | Access token lifetime                               |
-| `REFRESH_TOKEN_EXPIRE_DAYS`             | `7`                   | Refresh token lifetime                              |
-| `SESSION_EXPIRE_HOURS`                  | `12`                  | How long a login on the pages here lasts            |
-| `REGISTRATION_KEY_EXPIRE_DAYS`          | `7`                   | Default lifetime of registration keys               |
-| `JWT_ALGORITHM`                         | `HS256`               | JWT signing algorithm                               |
-| `FRONTEND_DIR`                          | `frontend/dist`       | Built frontend (set in the image)                   |
-| `APP_NAME`                              | `PPS Access Manager`  | Title of the API docs                               |
-| `APP_VERSION`                           | `0.1.0`               | Shown in the API docs (set by CI in the image)      |
+| Variable                                | Default               | Description                                                    |
+| --------------------------------------- | --------------------- | -------------------------------------------------------------- |
+| `JWT_SECRET`                            | **required**          | Signing key, at least 32 characters                            |
+| `ADMIN_USERNAME`                        | `admin`               | Username of the predefined admin                               |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`         | unset                 | Set both to create the admin at startup                        |
+| `TEST_USER_USERNAME`                    | `user`                | Username of an optional test account                           |
+| `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | unset                 | Set both to create it. Leave unset in production               |
+| `COOKIE_SECURE`                         | `true`                | Set to `false` only for local development over http            |
+| `DATABASE_URL`                          | `sqlite:///./auth.db` | Database, see [below](#database). Required in the Docker image |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`           | `15`                  | Access token lifetime                                          |
+| `REFRESH_TOKEN_EXPIRE_DAYS`             | `7`                   | Refresh token lifetime                                         |
+| `SESSION_EXPIRE_HOURS`                  | `12`                  | How long a login on the pages here lasts                       |
+| `REGISTRATION_KEY_EXPIRE_DAYS`          | `7`                   | Default lifetime of registration keys                          |
+| `JWT_ALGORITHM`                         | `HS256`               | JWT signing algorithm                                          |
+| `FRONTEND_DIR`                          | `frontend/dist`       | Built frontend that the backend serves, without Docker         |
+| `APP_NAME`                              | `PPS Access Manager`  | Title of the API docs                                          |
+| `APP_VERSION`                           | `0.1.0`               | Shown in the API docs (set by CI in the image)                 |
 
 Generate a secret with `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
@@ -143,24 +143,54 @@ missing.
 
 ## Docker
 
+There are two images. The frontend image serves the pages with nginx and passes API requests on to the
+backend, so users only ever see one address.
+
+| Image                                     | Port | Settings                                                          |
+| ----------------------------------------- | ---- | ----------------------------------------------------------------- |
+| `ghcr.io/chris911e/pps-access-manager-be` | 8000 | the variables above; `DATABASE_URL` is required                   |
+| `ghcr.io/chris911e/pps-access-manager-fe` | 8080 | `BACKEND_URL`, default `http://backend:8000`, no slash at the end |
+
+To build and run both locally on <http://localhost:8080>, together with a PostgreSQL database and with
+the other settings from `backend/.env`:
+
 ```bash
-docker build -t pps-access-manager .
-docker run -p 8000:8000 --env-file backend/.env -v auth-data:/data pps-access-manager
+docker compose up --build
 ```
 
-The image keeps its SQLite database in `/data/auth.db`; mount a volume there. For more than one
-replica, use a database server and add its driver to `backend/`.
+Only the frontend needs to be reachable from outside. Set `FORWARDED_ALLOW_IPS` on the backend to the
+network the frontend is in, as `compose.yaml` does. Otherwise all visitors look like one, and failed
+logins by one person can block a username for everyone.
 
-If `backend/.env` contains `DATABASE_URL`, remove it for Docker, or the data ends up outside the volume.
+### Database
+
+| Where             | Database                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| Local development | SQLite, a file created automatically at `backend/auth.db`                                      |
+| Production        | PostgreSQL, separate from the backend: `DATABASE_URL=postgresql://user:password@host/database` |
+
+The tables are created when the backend starts, so an empty PostgreSQL database is all it needs. Special
+characters in the password must be percent-encoded, for example `%40` for `@`. The backend image refuses
+to start without `DATABASE_URL`, so that data can't end up in a file that disappears with the container.
+
+Several backend replicas can share one database. Failed logins are then counted per replica.
+
+To run the backend tests with PostgreSQL, set `TEST_POSTGRES_URL`. **That database gets emptied.** CI
+runs them with both.
 
 ## Deployment setup
 
-`.github/workflows/test.yaml` runs the checks. `.github/build-and-push.yaml` builds and pushes the
-image, but GitHub only runs it once it is moved to `.github/workflows/`, and it needs a `vX.Y` tag.
+| Workflow                                | Runs on                          | Does                                                                            |
+| --------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
+| `.github/workflows/test.yaml`           | pull requests, `main`            | linting and tests                                                               |
+| `.github/workflows/build-and-push.yaml` | pull requests, `main`, tags `v*` | builds both images for amd64 and arm64; publishes them, except on pull requests |
+
+Each image gets the tags `latest`, the commit hash and a version. The version is the latest `vX.Y` git
+tag plus the number of commits since then, for example `1.2.5`. Before the first tag it is `0.0.<commits>`.
 
 ### `HELM_DISPATCH_TOKEN` secret
 
-After an image is pushed, the build workflow triggers the helm repo to bump the
+After both images are pushed, the build workflow triggers the helm repo to bump the
 image tag. That call needs a token, and **every repository created from this
 template needs its own copy of the secret**:
 
@@ -172,3 +202,6 @@ template needs its own copy of the secret**:
 
 The token is a fine-grained personal access token with access to only
 `chris911e/helm` and **Actions: Read and write**.
+
+Without the secret, this step is skipped. Before adding it, the helm repo needs a chart named
+`pps-access-manager` with a `values-dev.yaml`, where both images use the same `image.tag`.
