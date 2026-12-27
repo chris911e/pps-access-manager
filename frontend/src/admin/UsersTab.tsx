@@ -51,7 +51,7 @@ export function UsersTab({ admin }: { admin: User }) {
         <input
           type="search"
           aria-label="Search users"
-          placeholder="Search username or email"
+          placeholder="Search email"
           maxLength={64}
           value={searchInput}
           onInput={(event) => setSearchInput(event.currentTarget.value)}
@@ -91,8 +91,7 @@ export function UsersTab({ admin }: { admin: User }) {
               {data.items.map((user) => (
                 <tr key={user.id}>
                   <td class="main">
-                    <strong>{user.username}</strong>
-                    <span class="muted">{user.email}</span>
+                    <strong title={user.email}>{user.email}</strong>
                   </td>
                   <td>
                     {user.role === "admin" && <span class="label accent">admin</span>}
@@ -103,14 +102,14 @@ export function UsersTab({ admin }: { admin: User }) {
                   </td>
                   <td class="buttons">
                     <button
-                      aria-label={`Edit ${user.username}`}
+                      aria-label={`Edit ${user.email}`}
                       onClick={() => setOpen({ dialog: "edit", user })}
                     >
                       Edit
                     </button>
                     <button
                       class="danger"
-                      aria-label={`Delete ${user.username}`}
+                      aria-label={`Delete ${user.email}`}
                       disabled={user.id === admin.id}
                       onClick={() => setOpen({ dialog: "delete", user })}
                     >

@@ -52,7 +52,7 @@ def verify_password(password: str, hashed: str) -> bool:
 
 @lru_cache
 def dummy_password_hash() -> str:
-    """Checked when a username does not exist, so that response times don't reveal that."""
+    """Checked when an account does not exist, so that response times don't reveal that."""
     return hash_password(secrets.token_urlsafe(16))
 
 

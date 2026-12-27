@@ -18,17 +18,16 @@ export function UserDialog({
   onDone,
   onClose,
 }: DialogEvents & { user?: User; isSelf?: boolean }) {
-  const [username, setUsername] = useState(user?.username ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>(user?.role ?? "user");
   const [isActive, setIsActive] = useState(user?.is_active ?? true);
   const form = useSubmit(async () => {
     if (user) {
-      const changes = { username, email, role, is_active: isActive };
+      const changes = { email, role, is_active: isActive };
       await api.updateUser(user.id, password ? { ...changes, password } : changes);
     } else {
-      await api.createUser({ username, email, password, role });
+      await api.createUser({ email, password, role });
     }
     onDone();
   });
@@ -37,19 +36,10 @@ export function UserDialog({
   return (
     <FormDialog
       {...form}
-      title={user ? `Edit ${user.username}` : "New user"}
+      title={user ? `Edit ${user.email}` : "New user"}
       submitLabel={user ? "Save" : "Create user"}
       onClose={onClose}
     >
-      <Field
-        label="Username"
-        value={username}
-        onValue={setUsername}
-        error={fields.username}
-        autocomplete="off"
-        maxLength={16}
-        required
-      />
       <Field
         label="Email"
         type="email"
@@ -103,14 +93,14 @@ export function DeleteUserDialog({ user, onDone, onClose }: DialogEvents & { use
   return (
     <FormDialog
       {...form}
-      title={`Delete ${user.username}?`}
+      title={`Delete ${user.email}?`}
       submitLabel="Delete user"
       danger
       onClose={onClose}
     >
       <p>
-        This permanently removes the account <strong>{user.username}</strong> ({user.email}). To
-        only block sign-in, edit the user and turn off “Active” instead.
+        This permanently removes the account <strong>{user.email}</strong>. To only block sign-in,
+        edit the user and turn off “Active” instead.
       </p>
     </FormDialog>
   );

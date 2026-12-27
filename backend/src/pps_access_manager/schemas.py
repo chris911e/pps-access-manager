@@ -75,10 +75,6 @@ def _check_redirect_uri(value: str) -> str:
     return value
 
 
-Username = Annotated[
-    str,
-    Field(min_length=3, max_length=16, pattern=r"^[a-zA-Z0-9_.-]+$", examples=["alice"]),
-]
 Email = Annotated[
     EmailStr,
     AfterValidator(_check_email_length),
@@ -110,7 +106,6 @@ AllowedRedirectUri = Annotated[
 class RegisterRequest(BaseModel):
     """Registration input. Accounts created at startup skip these rules."""
 
-    username: Username
     email: Email
     password: Password
     registration_key: str = Field(
@@ -123,7 +118,6 @@ class RegisterRequest(BaseModel):
 class UserCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    username: Username
     email: Email
     password: Password
     role: Role = Role.USER
@@ -134,7 +128,6 @@ class UserUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    username: Username = None
     email: Email = None
     password: Password = None
     role: Role = None
@@ -145,7 +138,6 @@ class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    username: str
     email: str
     is_active: bool
     role: Role
@@ -222,7 +214,8 @@ class ProjectRead(BaseModel):
 
 
 class LoginForm(BaseModel):
-    username: str = Field(max_length=64)
+    # Not checked for a valid address, because accounts created at startup may have any.
+    email: str = Field(max_length=255, examples=["alice@example.com"])
     password: str = Field(max_length=256, json_schema_extra={"format": "password"})
 
 
@@ -230,7 +223,7 @@ class TokenRequest(BaseModel):
     """Everything is optional here, because errors must have the format OAuth prescribes."""
 
     grant_type: str = "password"
-    username: str | None = None
+    username: str | None = Field(default=None, description="The email; OAuth prescribes the name")
     password: str | None = Field(default=None, json_schema_extra={"format": "password"})
     code: str | None = None
     redirect_uri: str | None = None

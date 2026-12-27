@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,43 +22,44 @@ def conflict(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_409_CONFLICT, detail)
 
 
-def is_predefined_admin(user: User) -> bool:
-    return user.username == settings.admin_username
+def has_email(email: str) -> ColumnElement[bool]:
+    """Condition for the user with this email. Ignores case."""
+    # The database converts both sides, because SQLite and Python disagree on letters like "Ä".
+    return func.lower(User.email) == func.lower(email)
 
 
-def authenticate(db: Session, username: str, password: str, client_ip: str) -> User:
+def is_predefined_admin(email: str) -> bool:
+    return settings.admin_email is not None and email.lower() == settings.admin_email.lower()
+
+
+def authenticate(db: Session, email: str, password: str, client_ip: str) -> User:
     """Return the active user with these credentials, or raise."""
-    key = f"{client_ip}|{username.lower()}"
+    key = f"{client_ip}|{email.lower()}"
     if wait := login_throttle.retry_after(key):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Too many failed logins. Try again later.",
             headers={"Retry-After": str(wait)},
         )
-    user = db.scalar(select(User).where(User.username == username))
+    user = db.scalar(select(User).where(has_email(email)))
     valid = verify_password(password, user.hashed_password if user else dummy_password_hash())
     if user is None or not valid:
         login_throttle.record_failure(key)
-        raise unauthorized("Incorrect username or password")
+        raise unauthorized("Incorrect email or password")
     login_throttle.reset(key)
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "User is inactive")
     return user
 
 
-def _check_available(
-    db: Session, username: str | None, email: str | None, ignore: UUID | None = None
-) -> None:
-    """Raise if a username or email is taken. Ignores case, so "Admin" clashes with "admin"."""
-    # Reserved even if unused: the account with this name is given the admin role at startup.
-    if username is not None and username.lower() == settings.admin_username.lower():
-        raise conflict("Username already registered")
-    for column, value in ((User.username, username), (User.email, email)):
-        if value is None:
-            continue
-        owner = db.scalar(select(User.id).where(func.lower(column) == value.lower()))
-        if owner is not None and owner != ignore:
-            raise conflict(f"{column.key.capitalize()} already registered")
+def _check_available(db: Session, email: str, ignore: User | None = None) -> None:
+    """Raise if an email is taken by anyone but `ignore`."""
+    owner = db.scalar(select(User.id).where(has_email(email)))
+    if ignore is not None and owner == ignore.id:
+        return
+    # Reserved even if unused: the account with this email is given the admin role at startup.
+    if owner is not None or is_predefined_admin(email):
+        raise conflict("Email already registered")
 
 
 def _commit(db: Session) -> None:
@@ -67,14 +68,12 @@ def _commit(db: Session) -> None:
     except IntegrityError as exc:
         # A simultaneous request passed the checks above and was saved first.
         db.rollback()
-        raise conflict("Username or email already registered") from exc
+        raise conflict("Email already registered") from exc
 
 
-def create_user(
-    db: Session, username: str, email: str, password: str, role: Role = Role.USER
-) -> User:
-    _check_available(db, username, email)
-    user = User(username=username, email=email, hashed_password=hash_password(password), role=role)
+def create_user(db: Session, email: str, password: str, role: Role = Role.USER) -> User:
+    _check_available(db, email)
+    user = User(email=email, hashed_password=hash_password(password), role=role)
     db.add(user)
     _commit(db)
     return user
@@ -109,12 +108,7 @@ def list_users(
     """
     filters = []
     if search:
-        filters.append(
-            or_(
-                User.username.icontains(search, autoescape=True),
-                User.email.icontains(search, autoescape=True),
-            )
-        )
+        filters.append(User.email.icontains(search, autoescape=True))
     if role is not None:
         filters.append(User.role == role)
     if is_active is not None:
@@ -155,9 +149,13 @@ def update_user(db: Session, user: User, changes: dict[str, Any], actor: User) -
     # An admin can't remove their own access, so there is always at least one admin left.
     if user.id == actor.id and changes.keys() & {"role", "is_active"}:
         raise conflict("You can't change your own role or deactivate yourself")
-    if is_predefined_admin(user) and changes.keys() & {"username", "role"}:
-        raise conflict("The predefined admin's username and role are set by the server")
-    _check_available(db, changes.get("username"), changes.get("email"), ignore=user.id)
+    email = user.email
+    if is_predefined_admin(email) and (
+        "role" in changes or not is_predefined_admin(changes.get("email", email))
+    ):
+        raise conflict("The predefined admin's email and role are set by the server")
+    if "email" in changes:
+        _check_available(db, changes["email"], ignore=user)
 
     for name, value in changes.items():
         setattr(user, name, value)
@@ -172,7 +170,7 @@ def update_user(db: Session, user: User, changes: dict[str, Any], actor: User) -
 def delete_user(db: Session, user: User, actor: User) -> None:
     if user.id == actor.id:
         raise conflict("You can't delete your own account")
-    if is_predefined_admin(user):
+    if is_predefined_admin(user.email):
         raise conflict("The predefined admin can't be deleted")
     _end_all_logins(db, user)
     db.flush()

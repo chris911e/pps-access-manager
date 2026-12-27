@@ -36,6 +36,7 @@ cd frontend && npx vitest run tests/auth.test.tsx            # some frontend tes
 - Input rules are in `schemas.py`, settings in `config.py`, tables in `models.py`.
 - Use `DbSession`, `CurrentUser`, `CurrentAdmin` and `ClientIp` from `dependencies.py`.
 - `/auth/token` answers errors in OAuth format (`OAuthError`); everything else uses `HTTPException`.
+- Users log in with their email. Only the `password` grant calls that field `username`, as OAuth prescribes.
 - Migrations run at app startup. With `make dev` running, a new migration file is applied to
   `backend/auth.db` as soon as it is saved, so finish it first or stop the server.
 - SQLite in development, PostgreSQL in production. Code and migrations must work with both; CI tests both.
@@ -62,7 +63,7 @@ cd frontend && npx vitest run tests/auth.test.tsx            # some frontend tes
 - The Content Security Policy in `headers.py` is strict: no inline scripts or styles, and no
   external resources. Only `/docs` and `/redoc` are exempt, because they load from a CDN.
 - Passwords use PBKDF2-HMAC-SHA512. This is the owner's choice; don't switch to Argon2.
-- The username, email and password rules don't apply to the predefined accounts from `.env`.
+- The email and password rules don't apply to the predefined accounts from `.env`.
 
 ## Working here
 

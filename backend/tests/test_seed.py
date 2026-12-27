@@ -6,15 +6,15 @@ from pps_access_manager.seed import _ensure_account
 
 
 def test_admin_can_log_in(client):
-    r = client.post("/auth/token", data={"username": "admin", "password": "admin"})
+    r = client.post("/auth/token", data={"username": "admin@example.com", "password": "admin"})
     assert r.status_code == 200
 
 
 def test_existing_admin_is_kept(engine):
-    _ensure_account(engine, "admin", "admin@example.com", "first", Role.ADMIN)
+    _ensure_account(engine, "admin@example.com", "first", Role.ADMIN)
     with Session(engine) as db:
         before = db.scalar(select(User.hashed_password))
-    _ensure_account(engine, "admin", "admin@example.com", "second", Role.ADMIN)
+    _ensure_account(engine, "admin@example.com", "second", Role.ADMIN)
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(User)) == 1
         assert db.scalar(select(User.hashed_password)) == before
@@ -22,16 +22,16 @@ def test_existing_admin_is_kept(engine):
 
 def test_existing_account_gets_admin_role(engine):
     with Session(engine) as db:
-        db.add(User(username="admin", email="admin@example.com", hashed_password="x"))
+        db.add(User(email="admin@example.com", hashed_password="x"))
         db.commit()
         assert db.scalar(select(User.role)) == Role.USER
-    _ensure_account(engine, "admin", "admin@example.com", "admin", Role.ADMIN)
+    _ensure_account(engine, "admin@example.com", "admin", Role.ADMIN)
     with Session(engine) as db:
         assert db.scalar(select(User.role)) == Role.ADMIN
 
 
 def test_test_user_is_a_normal_user(client):
-    r = client.post("/auth/token", data={"username": "user", "password": "user"})
+    r = client.post("/auth/token", data={"username": "user@example.com", "password": "user"})
     assert r.status_code == 200
     headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
     assert client.get("/users/me", headers=headers).json()["role"] == "user"
@@ -39,7 +39,7 @@ def test_test_user_is_a_normal_user(client):
 
 
 def test_test_user_never_changes_an_existing_admin(engine):
-    _ensure_account(engine, "admin", "admin@example.com", "admin", Role.ADMIN)
-    _ensure_account(engine, "admin", "user@example.com", "user", Role.USER)
+    _ensure_account(engine, "admin@example.com", "admin", Role.ADMIN)
+    _ensure_account(engine, "ADMIN@example.com", "user", Role.USER)
     with Session(engine) as db:
         assert db.scalars(select(User.role)).all() == [Role.ADMIN]

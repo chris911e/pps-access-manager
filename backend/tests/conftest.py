@@ -4,10 +4,8 @@ import os
 os.environ |= {
     "JWT_SECRET": "test-secret-that-is-long-enough-for-hs256",
     "COOKIE_SECURE": "false",
-    "ADMIN_USERNAME": "admin",
     "ADMIN_EMAIL": "admin@example.com",
     "ADMIN_PASSWORD": "admin",
-    "TEST_USER_USERNAME": "user",
     "TEST_USER_EMAIL": "user@example.com",
     "TEST_USER_PASSWORD": "user",
 }

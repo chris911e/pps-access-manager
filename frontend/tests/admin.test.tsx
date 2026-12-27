@@ -13,7 +13,11 @@ const usersPage = (
   next_cursor: string | null = null,
   total: number | null = 2,
 ) => ({
-  body: { items: names.map((username) => makeUser({ username })), next_cursor, total },
+  body: {
+    items: names.map((name) => makeUser({ id: name, email: `${name}@example.com` })),
+    next_cursor,
+    total,
+  },
 });
 
 test.each([
@@ -41,14 +45,14 @@ test("pages can be browsed forwards and backwards", async () => {
         : usersPage(["alice"], "next"),
   });
   render(<AdminPage />);
-  expect(await screen.findByText("alice")).toBeTruthy();
+  expect(await screen.findByText("alice@example.com")).toBeTruthy();
   await click("Next");
-  expect(await screen.findByText("bob")).toBeTruthy();
+  expect(await screen.findByText("bob@example.com")).toBeTruthy();
   expect(screen.getByText("Page 2")).toBeTruthy();
   expect(screen.getByText("2 users")).toBeTruthy(); // kept from the first page
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Next" }).disabled).toBe(true);
   await click("Previous");
-  expect(await screen.findByText("alice")).toBeTruthy();
+  expect(await screen.findByText("alice@example.com")).toBeTruthy();
   expect(requests.map((r) => r.query)).toEqual(["", "", "?cursor=next", ""]);
 });
 
@@ -73,20 +77,19 @@ test("editing sends the changes, and a password only if given", async () => {
   });
   render(<AdminPage />);
   const changes = {
-    username: "alice",
     email: "alice@example.com",
     role: "admin",
     is_active: false,
   };
 
-  await click("Edit alice");
+  await click("Edit alice@example.com");
   await userEvent.selectOptions(within(screen.getByRole("dialog")).getByLabelText("Role"), "Admin");
   await userEvent.click(screen.getByLabelText("Active (can sign in)"));
   await click("Save");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(requests.find((r) => r.route.startsWith("PATCH"))?.body).toEqual(changes);
 
-  await click("Edit alice");
+  await click("Edit alice@example.com");
   await userEvent.type(screen.getByLabelText("New password"), "N3w-password");
   await click("Save");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -100,9 +103,11 @@ test("admins can't delete, demote or deactivate themselves", async () => {
     "GET /users": { body: { items: [ADMIN], next_cursor: null, total: 1 } },
   });
   render(<AdminPage />);
-  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Delete admin" });
+  const button = await screen.findByRole<HTMLButtonElement>("button", {
+    name: "Delete admin@example.com",
+  });
   expect(button.disabled).toBe(true);
-  await click("Edit admin");
+  await click("Edit admin@example.com");
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByLabelText<HTMLSelectElement>("Role").disabled).toBe(true);
   expect(dialog.getByLabelText<HTMLInputElement>("Active (can sign in)").disabled).toBe(true);
@@ -117,7 +122,7 @@ test("deleting needs a confirmation, and errors stay visible", async () => {
       allowed ? { status: 204 } : { status: 409, body: { detail: "Not possible" } },
   });
   render(<AdminPage />);
-  await click("Delete alice");
+  await click("Delete alice@example.com");
   expect(requests.some((r) => r.route.startsWith("DELETE"))).toBe(false);
   await click("Delete user");
   expect((await screen.findByRole("alert")).textContent).toBe("Not possible");

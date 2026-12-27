@@ -1,10 +1,10 @@
-USER = {"username": "alice", "email": "alice@example.com", "password": "S3cret-pass"}
+USER = {"email": "alice@example.com", "password": "S3cret-pass"}
 # Sent by the service's own pages; the session cookie works only together with it.
 OWN_PAGES = {"X-Requested-With": "test"}
 
 
-def login(client, password=USER["password"], username=USER["username"]):
-    return client.post("/auth/token", data={"username": username, "password": password})
+def login(client, password=USER["password"], email=USER["email"]):
+    return client.post("/auth/token", data={"username": email, "password": password})
 
 
 def refresh(client, refresh_token, **data):
@@ -17,7 +17,7 @@ def bearer(response):
 
 
 def admin_headers(client):
-    return bearer(login(client, "admin", username="admin"))
+    return bearer(login(client, "admin", email="admin@example.com"))
 
 
 def new_key(client):
@@ -34,7 +34,7 @@ def register(client, **changes):
     return register_with(client, new_key(client), **changes)
 
 
-def browser_login(client, username="admin", password="admin"):
+def browser_login(client, email="admin@example.com", password="admin"):
     """Log in the way the login page does. The client then keeps the session cookie."""
-    data = {"username": username, "password": password}
+    data = {"email": email, "password": password}
     return client.post("/auth/session", json=data, headers=OWN_PAGES)

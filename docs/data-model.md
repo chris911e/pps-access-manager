@@ -10,7 +10,6 @@ erDiagram
 
     users {
         uuid id PK
-        string username UK
         string email UK
         string hashed_password
         bool is_active
@@ -52,7 +51,7 @@ erDiagram
   `token_version`. Raising the version in the database makes all earlier tokens invalid.
 - **Keys, session cookies and codes** are stored only as SHA-256 hashes, so a copy of the database
   contains nothing to log in with.
-- In your own projects, refer to users by `id`. Username and email can change.
+- In your own projects, refer to users by `id`. Their email can change.
 
 ## How long things live
 

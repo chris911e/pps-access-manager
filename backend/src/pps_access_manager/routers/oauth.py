@@ -63,7 +63,7 @@ def token(form: Annotated[TokenRequest, Form()], db: DbSession, client_ip: Clien
 
     - `authorization_code`: `code`, `redirect_uri`, `client_id` and `code_verifier`
     - `refresh_token`: `refresh_token`, and `client_id` if it came from a code
-    - `password` (default): `username` and `password`
+    - `password` (default): `username`, which is the email, and `password`
     """
     try:
         user, client_id = _authenticate_grant(form, db, client_ip)
@@ -98,8 +98,8 @@ def _authenticate_grant(
                     raise oauth.OAuthError("invalid_grant", "Token was issued to another project")
             return user, client_id
         case "password":
-            username, password = _require(form, "username", "password")
-            return accounts.authenticate(db, username, password, client_ip), None
+            email, password = _require(form, "username", "password")
+            return accounts.authenticate(db, email, password, client_ip), None
         case _:
             raise oauth.OAuthError("unsupported_grant_type", "This grant_type is not supported")
 

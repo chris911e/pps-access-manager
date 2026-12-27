@@ -7,7 +7,7 @@
 - **Session cookies** are `HttpOnly`, `Secure` and `SameSite=Strict`, and work only together with a
   header that other sites can't send, which prevents cross-site request forgery.
 - **Changing a password or deactivating a user** ends all their sessions and tokens immediately.
-- **Failed logins:** after 10 in 15 minutes, a username is blocked for that IP address. This is
+- **Failed logins:** after 10 in 15 minutes, an account is blocked for that IP address. This is
   counted in memory, per server process. Behind a proxy, set uvicorn's `FORWARDED_ALLOW_IPS` to the
   proxy's address, or all visitors share one IP address.
 - **Pages** have a strict Content Security Policy and can't be embedded in other sites.
@@ -21,7 +21,7 @@
 | A refresh token            | Act as the user for up to 7 days, and renew it                        | Set a new password for the user               |
 | A session cookie           | Act as the user here for up to 12 hours                               | Set a new password for the user               |
 | An unused registration key | Create one normal account                                             | Delete the key                                |
-| A copy of the database     | See usernames and emails, and try to guess passwords                  | Have everyone change their password           |
+| A copy of the database     | See email addresses, and try to guess passwords                  | Have everyone change their password           |
 | `JWT_SECRET`               | **Create tokens for anyone whose user ID they know, admins included** | Replace it at once; all tokens become invalid |
 
 A new password ends all of a user's tokens and sessions here. Sessions that projects have started

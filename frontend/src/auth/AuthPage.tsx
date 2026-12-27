@@ -48,7 +48,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const { user, host } = state;
   if (user) {
     return (
-      <Panel title={`Hi, ${user.username}`} host={host}>
+      <Panel title="Welcome back" host={host}>
         <SignedIn
           user={user}
           hasRedirect={redirect !== null}

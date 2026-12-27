@@ -133,7 +133,7 @@ Hiding something in the frontend is never a protection. The backend checks every
 | To change                         | Go to                                                          |
 | --------------------------------- | -------------------------------------------------------------- |
 | Colors and layout                 | `frontend/src/styles.css`, colors at the top                   |
-| Username, email or password rules | `schemas.py`                                                   |
+| Email or password rules           | `schemas.py`                                                   |
 | How long things last              | settings, see the [README](../README.md#configuration)         |
 | A table                           | `models.py`, then `make migration name="..."`                  |
 | Add an admin endpoint             | the matching file in `routers/`; it is protected automatically |

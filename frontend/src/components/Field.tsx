@@ -7,6 +7,7 @@ type InputProps = Pick<
   | "autocomplete"
   | "autofocus"
   | "class"
+  | "inputMode"
   | "max"
   | "maxLength"
   | "min"
